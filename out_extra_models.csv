@@ -1,0 +1,4 @@
+model,cv_r2_mean,cv_r2_std,cv_mae_mean
+knn_k7,0.6106,0.0408,0.0434
+random_forest,0.6103,0.0277,0.0428
+svr_rbf,0.551,0.0895,0.0423

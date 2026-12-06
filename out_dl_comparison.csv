@@ -1,0 +1,4 @@
+model,r2,mae
+mlp_tuned_ensemble,0.6765,0.0392
+random_forest,0.6054,0.0435
+blend 0.7 mlp + 0.3 rf,0.6786,0.0394

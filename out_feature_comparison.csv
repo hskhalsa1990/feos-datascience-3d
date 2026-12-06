@@ -1,0 +1,5 @@
+model,r2,mae
+random_forest | base 3 features,0.5214,0.0468
+random_forest | all features,0.6054,0.0435
+mlp_ensemble | base 3 features,0.6318,0.0418
+mlp_ensemble | all features,0.6765,0.0392

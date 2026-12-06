@@ -1,0 +1,23 @@
+Dataset build report: {'input_rows': 2176, 'dropped_missing_or_nonnumeric': 44, 'dropped_non_positive': 0, 'dropped_duplicates': 29, 'output_rows': 2103, 'dropped_same_name_across_sources': 220, 'final_rows': 1883}
+Outliers flagged (IQR, k=3): {'molarweight': 28, 'sigma': 8, 'epsilon_k': 13}
+- Dataset contains 1883 substances.
+- 1064 substances (57%) have association sites (e.g. hydrogen bonding).
+- Heaviest: icosamethylnonasiloxane (680.2 g/mol); lightest: methane (16.0 g/mol).
+- Molar weight correlates with chain length m (r=0.69) and segment size sigma (r=0.29).
+
+Regression comparison (5-fold CV):
+             model  test_r2_mean  test_r2_std  test_mae_mean  test_mae_std
+    random_forest         0.394        0.068          0.046         0.002
+gradient_boosting         0.372        0.036          0.052         0.002
+            ridge         0.301        0.060          0.057         0.002
+
+Association classification (5-fold CV):
+               model  accuracy_mean  f1_mean  f1_std
+      random_forest          0.788    0.808   0.006
+logistic_regression          0.661    0.687   0.022
+
+Random forest held-out metrics: {'r2': 0.34, 'mae': 0.043, 'n_train': 1412.0, 'n_test': 471.0}
+Tuned MLP ensemble best params: {'hidden_layer_sizes': (64, 32), 'alpha': 0.01}
+Tuned MLP ensemble held-out metrics: {'r2': 0.471, 'mae': 0.04, 'n_members': 5.0, 'cv_best_r2': 0.461}
+
+Outputs written to /home/claude/feos-main/feos-datascience/outputs
