@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pa"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FeOs 3D</title>
+<style>
+:root{--bg:#f4f6fb;--fg:#14213d;--card:#fff;--ac:#2563eb;--mut:#5b6785;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--fg:#e8ecf8;--card:#151c33;--ac:#60a5fa;--mut:#9aa6c7;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Noto Sans Gurmukhi",sans-serif}
+header{padding:12px 14px 4px}h1{font-size:18px;margin:0}p{margin:2px 0;color:var(--mut);font-size:13px}
+#c{width:100%;height:56vh;min-height:300px;display:block;touch-action:none;background:var(--card)}
+.p{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px}
+label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+select,input[type=range]{width:100%;font-size:14px;padding:6px;background:var(--card);color:var(--fg);border:1px solid var(--mut);border-radius:8px}
+.row{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 6px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:13px}
+button.o{background:var(--card);color:var(--fg);border:1px solid var(--mut)}
+#h{padding:4px 14px 14px;font-size:12px;color:var(--mut)}
+</style></head><body>
+<header><h1>FeOs · 3D P–v–T ਸਤ੍ਹਾ (ਘੁੰਮਦਾ ਡਾਇਗ੍ਰਾਮ)</h1>
+<p>ਉਂਗਲ ਨਾਲ ਘੁੰਮਾਓ · ਦੋ ਉਂਗਲਾਂ/ਸਕ੍ਰੋਲ ਨਾਲ ਜ਼ੂਮ</p></header>
+<canvas id="c"></canvas>
+<div class="row">
+<button id="rot">⏸ ਰੋਕੋ</button><button class="o" id="wf">ਜਾਲ</button><button class="o" id="rs">ਰੀਸੈੱਟ</button></div>
+<div class="p">
+<label>ਪਦਾਰਥ<select id="fl"></select></label>
+<label>ਸਥਿਤੀ ਸਮੀਕਰਨ (EOS)<select id="eo"><option value="pr">Peng–Robinson</option><option value="srk">SRK</option><option value="vdw">van der Waals</option></select></label>
+<label>ਉਚਾਈ ਧੁਰਾ<select id="md"><option value="P">ਦਬਾਅ P/Pc</option><option value="Z">ਸੰਕੁਚਿਤਤਾ Z</option></select></label>
+<label>ਦ੍ਰਿਸ਼<select id="vw"><option value="surf">P–v–T ਸਤ੍ਹਾ</option><option value="dome">ਫੇਜ਼ ਡੋਮ (ਤਰਲ–ਭਾਫ਼) 3D</option><option value="cmp">ਸਾਰੇ ਪਦਾਰਥਾਂ ਦੇ ਡੋਮ ਦੀ ਤੁਲਨਾ</option><option value="pcs">PC-SAFT (FeOs JSON)</option><option value="bin">ਦੋ-ਪਦਾਰਥੀ ਮਿਸ਼ਰਣ P–T–x</option></select></label>
+<label id="l2" style="display:none">ਦੂਜਾ ਪਦਾਰਥ<select id="fl2"></select></label>
+<label id="lt">ਆਈਸੋਥਰਮ ਸਲਾਈਸ: <span id="tl"></span><input type="range" id="ts" min=".7" max="1.6" step=".01" value="1.1"></label>
+<label id="lf" style="display:none">FeOs JSON ਫਾਈਲ<input type="file" id="jf" accept=".json"></label>
+<label id="lk" style="display:none">ਮਿਸ਼ਰਣ ਪਰਸਪਰ ਗੁਣਾਂਕ kij: <span id="kv">0.00</span><input type="range" id="kj" min="-0.1" max="0.2" step="0.01" value="0"></label>
+<label>ਘੁੰਮਣ ਗਤੀ<input type="range" id="sp" min="0" max="3" step="0.1" value="1"></label>
+</div>
+<div id="rd" style="padding:4px 14px;font-size:13px;color:var(--fg)">👆 ਸਤ੍ਹਾ ਨੂੰ ਛੋਹੋ: ਉਸ ਥਾਂ ਦੇ P, v, T, Z ਮੁੱਲ ਦਿਸਣਗੇ</div>
+<div id="h"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const R=8.314,F={"ਮੀਥੇਨ CH₄":[190.56,4.599e6,.011],"ਈਥੇਨ C₂H₆":[305.32,4.872e6,.099],"ਪ੍ਰੋਪੇਨ C₃H₈":[369.83,4.248e6,.152],"CO₂":[304.13,7.377e6,.224],"ਪਾਣੀ H₂O":[647.1,22.064e6,.344],"N₂":[126.2,3.39e6,.037]};
+const E={vdw:{oa:27/64,ob:1/8,e:0,s:0,m:()=>0},srk:{oa:.42748,ob:.08664,e:0,s:1,m:w=>.48+1.574*w-.176*w*w},pr:{oa:.45724,ob:.0778,e:1-Math.SQRT2,s:1+Math.SQRT2,m:w=>.37464+1.54226*w-.26992*w*w}};
+const fl=document.getElementById('fl');Object.keys(F).forEach(k=>fl.add(new Option(k,k)));const fl2=document.getElementById('fl2');Object.keys(F).forEach(k=>fl2.add(new Option(k,k)));fl2.selectedIndex=1;
+const $=id=>document.getElementById(id);
+function mk(){const [Tc,Pc,w]=F[fl.value],q=E[$('eo').value];
+ const b=q.ob*R*Tc/Pc,a0=q.oa*R*R*Tc*Tc/Pc,m=q.m(w);
+ return{Tc,Pc,b,P:(T,v)=>{const al=m?Math.pow(1+m*(1-Math.sqrt(T/Tc)),2):1;return R*T/(v-b)-a0*al/((v+q.e*b)*(v+q.s*b))}}}
+const cv=$('c'),rn=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
+const grp=new THREE.Group();sc.add(grp);
+let th=.8,ph=1.0,rad=4.2,auto=true,wire=false,mesh,VAL,OO,SL,KIJ=0,DATA=null;
+const N=70,M=50;
+function build(){while(grp.children.length)grp.remove(grp.children[0]);if($('vw').value==='bin'){buildBin();return}if($('vw').value==='cmp'){buildCmp();return}if($('vw').value==='pcs'){buildPcs();return}
+ const o=mk(),Z=$('md').value==='Z',lo=-0.6,hi=3,pos=[],col=[],idx=[],cl=new THREE.Color();
+ const val=(T,v)=>{const p=o.P(T,v)/o.Pc;return Z?Math.max(-.2,Math.min(1.3,p*v*o.Pc/(R*T)))*2.2:Math.max(lo,Math.min(hi,p))*.85};
+ VAL=val;OO=o;for(let j=0;j<=M;j++){const Tr=.7+.9*j/M;for(let i=0;i<=N;i++){const vb=1.05*Math.pow(400/1.05,i/N),v=vb*o.b;
+  const y=val(Tr*o.Tc,v);pos.push((i/N)*3-1.5,y-.6,(j/M)*3-1.5);
+  cl.setHSL(.66-.66*Math.min(1,Math.max(0,(y+.5)/3)),.85,.5);col.push(cl.r,cl.g,cl.b)}}
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b2=a+1,c=a+N+1,d=c+1;idx.push(a,c,b2,b2,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+ mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:2,wireframe:wire}));grp.add(mesh);
+ // Tc isotherm + critical point
+ const pts=[];let best=1e99,bi=0,prev=null;
+ for(let i=0;i<=400;i++){const vb=1.05*Math.pow(400/1.05,i/400),v=vb*o.b,y=val(o.Tc,v);pts.push(new THREE.Vector3((i/400)*3-1.5,y-.6+.02,0+(1/.9*.3-1.5)));
+  if(prev!==null){const s=Math.abs(o.P(o.Tc,v)-prev)/(v-pv);if(vb>1.5&&s<best){best=s;bi=i}}prev=o.P(o.Tc,v);var pv=v}
+ grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffd400})));
+ const cp=new THREE.Mesh(new THREE.SphereGeometry(.06,16,16),new THREE.MeshBasicMaterial({color:0xffffff}));cp.position.copy(pts[bi]);grp.add(cp);
+ const ax=(x,y,z,c)=>grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.5,-.6,-1.5),new THREE.Vector3(x,y,z)]),new THREE.LineBasicMaterial({color:c})));
+ ax(1.5,-.6,-1.5,0xff5555);ax(-1.5,1.9,-1.5,0x55ff88);ax(-1.5,-.6,1.5,0x66aaff);
+ $('h').innerHTML='🔴 ਲਾਲ: ਆਇਤਨ v (ਲਘੂਗਣਕ) · 🟢 ਹਰਾ: '+(Z?'Z':'P/Pc')+' · 🔵 ਨੀਲਾ: ਤਾਪਮਾਨ 0.7–1.6 Tc · ਪੀਲੀ ਲਕੀਰ: ਸੰਕਟਕਾਲੀ ਆਈਸੋਥਰਮ (T=Tc) · ਚਿੱਟਾ ਬਿੰਦੂ: ਸੰਕਟਕਾਲੀ ਬਿੰਦੂ<br>Tc = '+o.Tc+' K, Pc = '+(o.Pc/1e6).toFixed(2)+' MPa';if($('vw').value==='dome')dome(val);slice()}
+function comp(n,q){const [Tc,Pc,w]=F[n];return{Tc,Pc,w,b:q.ob*R*Tc/Pc,a0:q.oa*R*R*Tc*Tc/Pc,m:q.m(w)}}
+function roots(c2,c1,c0){const p=c1-c2*c2/3,q=2*c2**3/27-c2*c1/3+c0,s=c2/3,r=[],D=q*q/4+p**3/27;
+ if(D>=0){const sq=Math.sqrt(D);r.push(Math.cbrt(-q/2+sq)+Math.cbrt(-q/2-sq)-s)}
+ else{const m=2*Math.sqrt(-p/3),t=Math.acos(Math.max(-1,Math.min(1,3*q/(p*m))))/3;for(let k=0;k<3;k++)r.push(m*Math.cos(t-2*Math.PI*k/3)-s)}
+ return r}
+function lnphi(T,P,x,cs,q,liq){const n=x.length,ai=cs.map(c=>c.a0*(c.m?Math.pow(1+c.m*(1-Math.sqrt(T/c.Tc)),2):1));
+ let a=0,b=0;const s=[];
+ for(let i=0;i<n;i++){let t=0;for(let j=0;j<n;j++)t+=x[j]*Math.sqrt(ai[i]*ai[j])*(i===j?1:1-KIJ);s.push(t);a+=x[i]*t;b+=x[i]*cs[i].b}
+ const A=a*P/(R*R*T*T),B=b*P/(R*T),u=q.e+q.s,w=q.e*q.s;
+ const rt=roots((u-1)*B-1,A+w*B*B-u*B*(B+1),-(A*B+w*B*B*(B+1))).filter(z=>z>B);
+ if(!rt.length)return null;
+ const Z=liq?Math.min(...rt):Math.max(...rt),d=q.s-q.e,L=d?Math.log((Z+q.s*B)/(Z+q.e*B))/d:B/Z;
+ return{Z,l:cs.map((c,i)=>c.b/b*(Z-1)-Math.log(Z-B)-(A/B)*L*(2*s[i]/a-c.b/b))}}
+function bub(T,z,cs,q,dew){const n=z.length;let P=0;
+ for(let i=0;i<n;i++){const ps=cs[i].Pc*Math.exp(5.373*(1+cs[i].w)*(1-cs[i].Tc/T));P+=dew?z[i]/ps:z[i]*ps}
+ if(dew)P=1/P;let o=z.slice(),dz=0;
+ for(let it=0;it<80;it++){const L=lnphi(T,P,dew?o:z,cs,q,true),V=lnphi(T,P,dew?z:o,cs,q,false);
+  if(!L||!V)return null;dz=Math.abs(L.Z-V.Z);
+  const K=L.l.map((a,i)=>Math.exp(a-V.l[i])),y=z.map((zi,i)=>dew?zi/K[i]:zi*K[i]),S=y.reduce((a,b)=>a+b);
+  o=y.map(v=>v/S);P=dew?P/S:P*S;if(!isFinite(P))return null;if(Math.abs(S-1)<1e-9&&it>2)break}
+ return dz<1e-3?null:P}
+function dome(val){const q=E[$('eo').value],c=comp(fl.value,q),Lp=[],Vp=[];
+ mesh.material.transparent=true;mesh.material.opacity=.3;
+ for(let k=0;k<=60;k++){const Tr=.7+.29*k/60,T=Tr*c.Tc,P=bub(T,[1],[c],q,false);if(!P)continue;
+  const l=lnphi(T,P,[1],[c],q,true),g=lnphi(T,P,[1],[c],q,false),z=(Tr-.7)/.9*3-1.5;
+  const pt=Zf=>{const v=Zf*R*T/P;return new THREE.Vector3(Math.log(v/c.b/1.05)/Math.log(400/1.05)*3-1.5,val(T,v)-.6,z)};
+  Lp.push(pt(l.Z));Vp.push(pt(g.Z))}
+ const ps=[],ix=[];Lp.forEach((p,k)=>{ps.push(p.x,p.y,p.z,Vp[k].x,Vp[k].y,Vp[k].z);if(k<Lp.length-1)ix.push(2*k,2*k+1,2*k+2,2*k+1,2*k+3,2*k+2)});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));g.setIndex(ix);
+ grp.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:.6,side:2})));
+ grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(Lp),new THREE.LineBasicMaterial({color:0x38bdf8})));
+ grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(Vp),new THREE.LineBasicMaterial({color:0xfb923c})));
+ $('h').innerHTML+='<br>🟦 ਫੇਜ਼ ਡੋਮ: ਨੀਲੀ ਲਕੀਰ = ਸੰਤ੍ਰਿਪਤ ਤਰਲ, ਸੰਤਰੀ = ਸੰਤ੍ਰਿਪਤ ਭਾਫ਼ (fugacity ਬਰਾਬਰੀ ਨਾਲ ਹੱਲ)'}
+function slice(){if(!VAL||['bin','cmp','pcs'].includes($('vw').value))return;if(SL&&SL.parent)SL.parent.remove(SL);
+ const Tr=+$('ts').value,T=Tr*OO.Tc,pts=[],z=(Tr-.7)/.9*3-1.5;
+ for(let i=0;i<=200;i++){const v=1.05*Math.pow(400/1.05,i/200)*OO.b;pts.push(new THREE.Vector3(i/200*3-1.5,VAL(T,v)-.6+.02,z))}
+ SL=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff}));grp.add(SL);
+ $('tl').textContent='T = '+T.toFixed(1)+' K ('+Tr.toFixed(2)+' Tc)'}
+function buildCmp(){const q=E[$('eo').value];let lg='';
+ mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());
+ Object.keys(F).forEach((n,idx)=>{const c=comp(n,q),col=new THREE.Color().setHSL(idx/6,.8,.6),L=[],V=[];
+  for(let k=0;k<=40;k++){const Tr=.7+.29*k/40,T=Tr*c.Tc,P=bub(T,[1],[c],q,false);if(!P)continue;
+   const l=lnphi(T,P,[1],[c],q,true),g=lnphi(T,P,[1],[c],q,false),z=(Tr-.7)/.9*3-1.5,y=Math.min(3,P/c.Pc)*.85-.6;
+   const pt=Zf=>new THREE.Vector3(Math.log(Zf*R*T/P/c.b/1.05)/Math.log(400/1.05)*3-1.5,y,z);L.push(pt(l.Z));V.push(pt(g.Z))}
+  grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(L.concat(V.slice().reverse())),new THREE.LineBasicMaterial({color:col})));
+  lg+='<span style="color:hsl('+idx*60+',80%,60%)">● '+n+' (ω='+c.w+')</span> &nbsp;'});
+ axl(1.5,-.6,-1.5,0xff5555);axl(-1.5,1.9,-1.5,0x55ff88);axl(-1.5,-.6,1.5,0x66aaff);
+ $('h').innerHTML=lg+'<br>ਸਾਰੇ ਪਦਾਰਥਾਂ ਦੇ ਡੋਮ ਘਟਾਏ ਪੈਮਾਨੇ (P/Pc, T/Tc) ਵਿੱਚ। ਫ਼ਰਕ ਮੁੱਖ ਤੌਰ ਤੇ ਐਸੈਂਟ੍ਰਿਕ ਫੈਕਟਰ ω ਕਰਕੇ ਹੈ (ਸੰਗਤ ਅਵਸਥਾਵਾਂ ਦਾ ਨਿਯਮ)।'}
+function buildPcs(){mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());
+ const pu=DATA&&DATA.pure;if(!pu){$('h').textContent='FeOs ਤੋਂ ਬਣੀ JSON ਫਾਈਲ ਚੁਣੋ (scripts/export_feos_data.py), ਜਾਂ data/ ਵਿਚੋਂ demo_format_pr.json ਲੋਡ ਕਰਕੇ ਜਾਂਚ ਕਰੋ।';return}
+ let lg='',idx=0;
+ for(const n in pu){const d=pu[n],T=d.temperature,P=d.pressure,rl=d['density liquid'],rv=d['density vapor'],m=T.length;if(!m)continue;
+  const rc=(rl[m-1]+rv[m-1])/2,Tc=T[m-1],pm=Math.max(...P),L=[],V=[],col=new THREE.Color().setHSL(idx/6,.8,.6),f=r=>(Math.max(-3,Math.min(1,Math.log10(r/rc)))+3)/4*3-1.5;
+  for(let k=0;k<m;k++){const z=Math.max(-1.5,((T[k]/Tc)-.5)/.5*3-1.5),y=P[k]/pm*2.2-.6;L.push(new THREE.Vector3(f(rl[k]),y,z));V.push(new THREE.Vector3(f(rv[k]),y,z))}
+  grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(L.concat(V.slice().reverse())),new THREE.LineBasicMaterial({color:col})));
+  lg+='<span style="color:hsl('+idx*60+',80%,60%)">● '+n+' (Tₘₐₓ≈'+Tc.toFixed(0)+' K)</span> &nbsp;';idx++}
+ axl(1.5,-.6,-1.5,0xff5555);axl(-1.5,1.9,-1.5,0x55ff88);axl(-1.5,-.6,1.5,0x66aaff);
+ $('h').innerHTML=lg+'<br>ਸਰੋਤ: '+(DATA.source||'?').replace(/</g,'&lt;')+' · 🔴 log₁₀(ρ/ρc) · 🟢 P/Pmax · 🔵 T/Tₘₐₓ (ਆਖ਼ਰੀ ਬਿੰਦੂ ਨੂੰ ਲਗਭਗ ਸੰਕਟਕਾਲੀ ਮੰਨਿਆ)'}
+function axl(x,y,z,c){grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1.5,-.6,-1.5),new THREE.Vector3(x,y,z)]),new THREE.LineBasicMaterial({color:c})))}
+function buildBin(){const q=E[$('eo').value],cs=[comp(fl.value,q),comp($('fl2').value,q)],Tm=Math.min(cs[0].Tc,cs[1].Tc),T0=.6*Tm,T1=.98*Tm,NX=24,NT=20,gb=[],gd=[];let Pm=0;
+ for(let j=0;j<=NT;j++){const T=T0+(T1-T0)*j/NT;for(let i=0;i<=NX;i++){const x=[i/NX,1-i/NX],pb=bub(T,x,cs,q,false),pd=bub(T,x,cs,q,true);gb.push(pb);gd.push(pd);Pm=Math.max(Pm,pb||0,pd||0)}}
+ const sheet=(f,hex)=>{const ps=[],ix=[];f.forEach((P,k)=>{ps.push((k%(NX+1))/NX*3-1.5,P==null?0:P/Pm*2.2-.6,Math.floor(k/(NX+1))/NT*3-1.5)});
+  for(let j=0;j<NT;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;if([a,b,c,d].every(k=>f[k]!=null))ix.push(a,c,b,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));g.setIndex(ix);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.65,side:2}));grp.add(m);
+  grp.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.2})));return m};
+ mesh=sheet(gb,0x38bdf8);sheet(gd,0xfb923c);
+ axl(1.5,-.6,-1.5,0xff5555);axl(-1.5,1.9,-1.5,0x55ff88);axl(-1.5,-.6,1.5,0x66aaff);
+ $('h').innerHTML='🔴 ਲਾਲ: x₁ ('+fl.value+' ਮੋਲ ਅੰਸ਼ 0→1) · 🟢 ਹਰਾ: ਦਬਾਅ (ਵੱਧ ਤੋਂ ਵੱਧ '+(Pm/1e6).toFixed(2)+' MPa) · 🔵 ਨੀਲਾ: ਤਾਪਮਾਨ '+T0.toFixed(0)+'–'+T1.toFixed(0)+' K<br>ਨੀਲੀ ਸਤ੍ਹਾ = bubble ਦਬਾਅ, ਸੰਤਰੀ = dew ਦਬਾਅ · ਦੋਵਾਂ ਦੇ ਵਿਚਕਾਰ ਦੋ-ਫੇਜ਼ ਖੇਤਰ · kij = '+KIJ.toFixed(2)}
+function size(){const w=cv.clientWidth,h=cv.clientHeight;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function loop(){requestAnimationFrame(loop);if(auto)th+=.006*$('sp').value;
+ cam.position.set(rad*Math.sin(ph)*Math.cos(th),rad*Math.cos(ph)+.3,rad*Math.sin(ph)*Math.sin(th));cam.lookAt(0,.3,0);rn.render(sc,cam)}
+let dr=null,pts={};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts[e.pointerId]=e;dr=[e.clientX,e.clientY]});
+cv.addEventListener('pointermove',e=>{if(!pts[e.pointerId])return;const ids=Object.keys(pts);
+ if(ids.length===2){const o=ids.map(k=>pts[k]),d0=Math.hypot(o[0].clientX-o[1].clientX,o[0].clientY-o[1].clientY);pts[e.pointerId]=e;
+  const o2=Object.keys(pts).map(k=>pts[k]),d1=Math.hypot(o2[0].clientX-o2[1].clientX,o2[0].clientY-o2[1].clientY);rad=Math.max(2,Math.min(9,rad*d0/d1));return}
+ pts[e.pointerId]=e;th-=(e.clientX-dr[0])*.008;ph=Math.max(.2,Math.min(2.9,ph-(e.clientY-dr[1])*.008));dr=[e.clientX,e.clientY]});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>{delete pts[e.pointerId];dr=null}));
+cv.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(2,Math.min(9,rad+e.deltaY*.004))},{passive:false});
+const rc=new THREE.Raycaster(),mk2=new THREE.Mesh(new THREE.SphereGeometry(.05,12,12),new THREE.MeshBasicMaterial({color:0xff00ff}));let dn=null;
+cv.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{const vw=$('vw').value;if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5||vw==='bin'||vw==='cmp'||vw==='pcs'||!OO)return;
+ const r=cv.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),cam);
+ const h=rc.intersectObject(mesh)[0];if(!h)return;const p=h.point,v=OO.b*1.05*Math.pow(400/1.05,(p.x+1.5)/3),T=(.7+.9*(p.z+1.5)/3)*OO.Tc,P=OO.P(T,v);
+ mk2.position.copy(p);grp.add(mk2);
+ $('rd').textContent='📍 T = '+T.toFixed(1)+' K · v = '+(v*1e3).toFixed(3)+' L/mol · P = '+(P/1e6).toFixed(3)+' MPa · Z = '+(P*v/(R*T)).toFixed(3)});
+$('rot').onclick=()=>{auto=!auto;$('rot').textContent=auto?'⏸ ਰੋਕੋ':'▶ ਚਲਾਓ'};
+$('wf').onclick=()=>{wire=!wire;mesh.material.wireframe=wire};
+$('rs').onclick=()=>{th=.8;ph=1;rad=4.2};
+['fl','eo','md','vw','fl2'].forEach(i=>$(i).onchange=()=>{const bn=$('vw').value==='bin';$('l2').style.display=bn?'':'none';$('lk').style.display=bn?'':'none';$('lt').style.display=(bn||['cmp','pcs'].includes($('vw').value))?'none':'';$('lf').style.display=$('vw').value==='pcs'?'':'none';build()});
+$('jf').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{DATA=JSON.parse(t)}catch(x){DATA=null}build()})};
+$('ts').oninput=slice;$('kj').oninput=()=>{KIJ=+$('kj').value;$('kv').textContent=KIJ.toFixed(2);build()};
+addEventListener('resize',size);size();build();loop();
+</script></body></html>

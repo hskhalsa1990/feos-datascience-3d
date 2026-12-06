@@ -1,0 +1,30 @@
+<!-- UNTESTED in a browser here. Open in any browser; paste CSV text (numeric CSV) and press Compute. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC-SAFT summary</title>
+<link rel="stylesheet" href="lang_css_summary.css">
+</head>
+<body>
+<h1>PC-SAFT summary</h1>
+<p>Paste the contents of <code>data/pcsaft_numeric.csv</code> below.</p>
+<textarea id="csv" placeholder="molarweight,m,sigma,epsilon_k,has_association"></textarea>
+<p><button id="go">Compute</button></p>
+<div class="card" id="out"></div>
+<script>
+document.getElementById("go").addEventListener("click", () => {
+  const lines = document.getElementById("csv").value.trim().split("\n").slice(1);
+  const rows = lines.map(l => l.split(","));
+  const n = rows.length;
+  const mean = i => rows.reduce((s, r) => s + parseFloat(r[i]), 0) / n;
+  const assoc = rows.filter(r => r[4] === "True").length / n;
+  document.getElementById("out").innerHTML =
+    [["n", n], ["mean molarweight", mean(0).toFixed(3)],
+     ["mean epsilon_k", mean(3).toFixed(3)], ["association fraction", assoc.toFixed(3)]]
+    .map(([k, v]) => `<div class="stat"><span>${k}</span><span>${v}</span></div>`).join("");
+});
+</script>
+</body>
+</html>
